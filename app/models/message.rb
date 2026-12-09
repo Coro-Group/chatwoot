@@ -330,6 +330,7 @@ class Message < ApplicationRecord
     send_reply
     execute_message_template_hooks
     update_contact_activity
+    Coro::ContactAdReferral.new(self).perform
   end
 
   def update_contact_activity
