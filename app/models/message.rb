@@ -330,6 +330,14 @@ class Message < ApplicationRecord
     send_reply
     execute_message_template_hooks
     update_contact_activity
+    copy_ad_referral_to_contact
+  end
+
+  # Never let the ad referral copy break a message (Coro, docs/CORO_AD_REFERRALS.md).
+  def copy_ad_referral_to_contact
+    Coro::ContactAdReferral.new(self).perform
+  rescue StandardError => e
+    Rails.logger.warn("Ad referral copy failed for message #{id}: #{e.class}: #{e.message}")
   end
 
   def update_contact_activity

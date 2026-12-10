@@ -290,6 +290,18 @@ describe Whatsapp::IncomingMessageWhatsappCloudService do
         )
       end
 
+      it 'copies the ad click id and the ad onto the contact' do
+        described_class.new(inbox: whatsapp_channel.inbox, params: referral_params).perform
+
+        contact = whatsapp_channel.inbox.messages.last.sender.reload
+        expect(contact.custom_attributes).to include(
+          'ctwa_clid' => 'AfhcQdP2E4A8wWpeb1FqUzUi',
+          'ad_source_id' => '52558118838064',
+          'ad_source_type' => 'ad',
+          'ad_source_url' => 'https://fb.me/3TYpooaRT'
+        )
+      end
+
       it 'preserves the referral payload when the message contains contacts' do
         contacts_referral_params = referral_params.deep_dup
         parent_message = contacts_referral_params.dig(:entry, 0, :changes, 0, :value, :messages, 0)
