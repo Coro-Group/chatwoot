@@ -44,9 +44,9 @@ describe Whatsapp::BookingReply do
 
   it 'leaves long, stale and unrelated messages alone' do
     expect(described_class.call(reply, 'a' * 4096)).to eq('a' * 4096)
-    opening.update_columns(content: 'Something else')
+    opening.update!(content: 'Something else')
     expect(described_class.call(reply, body)).to eq(body)
-    opening.update_columns(content: greeting, created_at: 25.hours.ago)
+    opening.update!(content: greeting, created_at: 25.hours.ago)
     expect(result).to eq(body)
   end
 
@@ -56,7 +56,7 @@ describe Whatsapp::BookingReply do
   end
 
   it 'uses Arabic and replaces a bare booking address once' do
-    opening.update_columns(content: described_class::ARABIC)
+    opening.update!(content: described_class::ARABIC)
     expect(result).to include('أكمل حجزك هنا', '&lang=ar#wa_reply=')
     link = described_class.call(reply, described_class::BOOKING)
     expect(link.scan('https://').length).to eq(1)

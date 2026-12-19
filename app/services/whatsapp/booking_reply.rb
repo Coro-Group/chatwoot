@@ -9,20 +9,40 @@ class Whatsapp::BookingReply
   BOOKING = 'https://coro.ae/book?b=van'.freeze
 
   def self.call(message, body)
-    return body unless ENV.fetch('WHATSAPP_BOOKING_INBOX_ID', '') == message.inbox_id.to_s && message.inbox_id
-    return body unless message.outgoing? && !message.private? && message.content_type == 'text' && message.sender_type == 'User'
-    return body if message.content_attributes['automation_rule_id'] || message.content_attributes['external_echo']
-    return body if message.additional_attributes.to_h['campaign_id'] || message.additional_attributes.to_h['template_params']
-    return body if body.to_s.match?(/CORO ADS|STOP ADS/i)
-    return body if body.to_s.strip.empty? || body.include?('#wa_reply=') || message.source_id.present?
+    return body unless enabled?(message) && staff_text?(message) && eligible_text?(body)
 
     opening = first_turn(message)
-    return body unless opening && opening.created_at > 23.hours.ago && opening.source_id.to_s.start_with?('wamid.')
+    return body unless recent_opening?(opening)
 
     decorate(body, opening.content.to_s, opening.source_id)
   rescue StandardError
     # A missing configuration or lookup failure must never interrupt delivery.
     body
+  end
+
+  def self.recent_opening?(opening)
+    opening && opening.created_at > 23.hours.ago && opening.source_id.to_s.start_with?('wamid.')
+  end
+
+  def self.enabled?(message)
+    message.inbox_id && ENV.fetch('WHATSAPP_BOOKING_INBOX_ID', '') == message.inbox_id.to_s
+  end
+
+  def self.staff_text?(message)
+    return false unless message.outgoing? && !message.private? && message.content_type == 'text' && message.sender_type == 'User'
+    return false if message.source_id.present?
+
+    manual?(message)
+  end
+
+  def self.manual?(message)
+    attributes = message.content_attributes.to_h
+    extra = message.additional_attributes.to_h
+    !(attributes['automation_rule_id'] || attributes['external_echo'] || extra['campaign_id'] || extra['template_params'])
+  end
+
+  def self.eligible_text?(body)
+    body.present? && !body.match?(/CORO ADS|STOP ADS|#wa_reply=/i)
   end
 
   def self.first_turn(message)
